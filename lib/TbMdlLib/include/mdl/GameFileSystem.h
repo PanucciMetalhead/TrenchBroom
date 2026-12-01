@@ -20,11 +20,15 @@
 #pragma once
 
 #include "base/Result.h"
+#include "fs/FileStamp.h"
 #include "fs/VirtualFileSystem.h"
+
+#include "kd/path_hash.h"
 
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 namespace tb
@@ -43,7 +47,21 @@ struct GameConfig;
 
 class GameFileSystem : public fs::VirtualFileSystem
 {
+private:
+  struct Image
+  {
+    fs::DiskFileStamp stamp;
+    std::shared_ptr<fs::FileSystem> fileSystem;
+  };
+
+  // The mounted packages and wads by their paths
+  std::unordered_map<std::filesystem::path, Image, kdl::path_hash> m_images;
+
 public:
+  /**
+   * Mounts all folders, packages and wads, replacing everything that was mounted before.
+   * Packages and wads that are already mounted and haven't changed aren't opened again.
+   */
   void initialize(
     const EnvironmentConfig& environmentConfig,
     const GameConfig& config,
@@ -79,10 +97,15 @@ private:
   using OpenImage = std::function<Result<std::unique_ptr<fs::ImageFileSystemBase>>(
     const std::filesystem::path&)>;
 
+  /**
+   * Mounts the image file at the given path. The image file is only opened if it wasn't
+   * opened before or if it has changed since.
+   */
   Result<void> mountImage(
     const std::filesystem::path& mountPath,
     const std::filesystem::path& imagePath,
     const OpenImage& openImage);
+  void removeUnmountedImages();
 };
 
 } // namespace mdl
