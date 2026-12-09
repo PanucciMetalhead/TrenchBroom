@@ -152,6 +152,17 @@ private:
   Q_OBJECT
 };
 
+class DrawShapeToolTerrainExtensionPage : public DrawShapeToolExtensionPage
+{
+public:
+  explicit DrawShapeToolTerrainExtensionPage(
+    MapDocument& document,
+    DrawShapeToolParameters& parameters,
+    QWidget* parent = nullptr);
+
+  Q_OBJECT
+};
+
 std::vector<DrawShapeToolExtensionPage*> createDrawShapeToolExtensionPages(
   MapDocument& document, DrawShapeToolParameters& parameters, QWidget* parent = nullptr);
 

@@ -28,6 +28,7 @@
 #include "mdl/Transaction.h"
 #include "prefs/Preferences.h"
 #include "render/BrushRenderer.h"
+#include "render/RenderService.h"
 #include "render/SelectionBoundsRenderer.h"
 #include "ui/MapDocument.h"
 
@@ -93,7 +94,9 @@ void CreateBrushesToolBase::cancel()
 }
 
 void CreateBrushesToolBase::render(
-  render::RenderContext& renderContext, render::RenderBatch& renderBatch)
+  render::RenderContext& renderContext,
+  render::RenderBatch& renderBatch,
+  const bool showBrushCount)
 {
   m_brushRenderer->clear();
 
@@ -121,6 +124,17 @@ void CreateBrushesToolBase::render(
       m_brushNodes | std::views::transform(&mdl::BrushNode::logicalBounds));
     auto boundsRenderer = render::SelectionBoundsRenderer{*bounds};
     boundsRenderer.render(renderContext, renderBatch);
+
+    if (showBrushCount)
+    {
+      auto service = render::RenderService{renderContext, renderBatch};
+      service.setForegroundColor(pref(Preferences::SelectedInfoOverlayTextColor));
+      service.setBackgroundColor(pref(Preferences::SelectedInfoOverlayBackgroundColor));
+      const auto count = m_brushNodes.size();
+      service.renderString(
+        std::to_string(count) + (count == 1 ? " brush" : " brushes"),
+        vm::vec3f{bounds->center()});
+    }
   }
 }
 

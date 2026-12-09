@@ -22,6 +22,7 @@
 #include "base/Notifier.h"
 #include "mdl/CircleShape.h"
 #include "mdl/RockFormation.h"
+#include "mdl/Terrain.h"
 
 #include "vm/util.h"
 
@@ -74,6 +75,8 @@ private:
   uint32_t m_rockSeed = 0;
   bool m_incrementRockSeed = false;
 
+  mdl::TerrainOptions m_terrainOptions;
+
 public:
   Notifier<> parametersDidChangeNotifier;
 
@@ -115,6 +118,9 @@ public:
 
   bool incrementRockSeed() const;
   void setIncrementRockSeed(bool incrementRockSeed);
+
+  const mdl::TerrainOptions& terrainOptions() const;
+  void setTerrainOptions(mdl::TerrainOptions options);
 };
 
 } // namespace tb::ui

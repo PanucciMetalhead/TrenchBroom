@@ -36,6 +36,7 @@
 namespace tb::mdl
 {
 class Brush;
+struct TerrainOptions;
 class ModelFactory;
 enum class MapFormat;
 
@@ -165,6 +166,11 @@ public:
     double detail,
     uint32_t seed,
     const std::string& textureName) const;
+
+  Result<std::vector<Brush>> createTerrain(
+    const vm::bbox3d& bounds,
+    const TerrainOptions& options,
+    const std::string& defaultMaterial) const;
 
   Result<Brush> createBrush(
     const std::vector<vm::vec3d>& points, const std::string& materialName) const;

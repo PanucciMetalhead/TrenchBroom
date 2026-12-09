@@ -40,6 +40,7 @@ public:
   void update(const vm::bbox3d& bounds);
 
   bool cancel();
+  void render(render::RenderContext& renderContext, render::RenderBatch& renderBatch);
 
   DrawShapeToolExtensionManager& extensionManager();
 

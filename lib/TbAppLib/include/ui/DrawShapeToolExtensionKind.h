@@ -41,6 +41,7 @@ enum class DrawShapeToolExtensionKind
   UvSphere,
   IcoSphere,
   Rock,
+  Terrain,
 };
 
 inline constexpr auto DrawShapeToolExtensionKinds = std::array{
@@ -52,6 +53,7 @@ inline constexpr auto DrawShapeToolExtensionKinds = std::array{
   DrawShapeToolExtensionKind::UvSphere,
   DrawShapeToolExtensionKind::IcoSphere,
   DrawShapeToolExtensionKind::Rock,
+  DrawShapeToolExtensionKind::Terrain,
 };
 
 } // namespace tb::ui

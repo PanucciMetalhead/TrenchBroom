@@ -24,6 +24,7 @@
 #include "mdl/MapFormat.h"
 #include "mdl/Matchers.h"
 #include "mdl/Polyhedron3.h"
+#include "mdl/Terrain.h"
 
 #include "kd/ranges/contains.h"
 #include "kd/ranges/fold.h"
@@ -33,6 +34,9 @@
 #include "vm/approx.h"
 #include "vm/constants.h"
 
+#include <algorithm>
+#include <cmath>
+#include <map>
 #include <string>
 
 #include <catch2/catch_test_macros.hpp>
@@ -83,6 +87,120 @@ TEST_CASE("BrushBuilder")
 
   const auto worldBounds = vm::bbox3d{8192.0};
   const auto vertexEpsilon = vm::Cd::almost_zero();
+
+  SECTION("createTerrain")
+  {
+    const auto builder = BrushBuilder{MapFormat::Valve, worldBounds};
+    auto options = TerrainOptions{};
+    options.seed = 42;
+
+    SECTION("all algorithms generate connected sloped terrain")
+    {
+      options.algorithm = GENERATE(
+        TerrainAlgorithm::DiamondSquare,
+        TerrainAlgorithm::FaultFormation,
+        TerrainAlgorithm::Hill,
+        TerrainAlgorithm::ParticleDeposition);
+      const auto bounds = vm::bbox3d{{-64, -32, -16}, {64, 64, 112}};
+      const auto result = builder.createTerrain(bounds, options, "terrain");
+      REQUIRE(result.is_success());
+      CHECK(result.value().size() == 96u);
+
+      auto sharedHeights = std::map<std::pair<double, double>, double>{};
+      for (const auto& brush : result.value())
+      {
+        CHECK(brush.fullySpecified());
+        CHECK(brush.faceCount() == 5u);
+        CHECK(bounds.contains(brush.bounds()));
+        for (const auto& vertex : brush.vertexPositions())
+        {
+          CHECK(std::fmod(vertex.x(), options.cellSize) == 0.0);
+          CHECK(std::fmod(vertex.y(), options.cellSize) == 0.0);
+          CHECK(std::floor(vertex.z()) == vertex.z());
+          if (vertex.z() > bounds.min.z())
+          {
+            const auto it =
+              sharedHeights.emplace(std::pair{vertex.x(), vertex.y()}, vertex.z()).first;
+            CHECK(it->second == vertex.z());
+          }
+        }
+      }
+      CHECK(sharedHeights.size() == 63u);
+      CHECK(getMergedBounds(result.value()) == bounds);
+    }
+
+    SECTION("voxel terrain stays on the lattice and uses directional materials")
+    {
+      options.surface = TerrainSurface::Voxel;
+      options.topMaterial = "grass";
+      options.sideMaterial = "rock";
+      const auto bounds = vm::bbox3d{{-70, -35, -19}, {70, 71, 121}};
+      const auto result = builder.createTerrain(bounds, options, "dirt");
+      REQUIRE(result.is_success());
+      CHECK(result.value().size() > 1u);
+      CHECK(result.value().size() <= 48u);
+
+      for (const auto& brush : result.value())
+      {
+        CHECK(brush.fullySpecified());
+        CHECK(brush.faceCount() == 6u);
+        CHECK(bounds.contains(brush.bounds()));
+        for (const auto& point : brush.vertexPositions())
+        {
+          for (const auto coordinate : {point.x(), point.y(), point.z()})
+          {
+            CHECK(std::fmod(coordinate, options.cellSize) == 0.0);
+          }
+        }
+        for (const auto& face : brush.faces())
+        {
+          const auto z = face.normal().z();
+          CHECK(face.materialName() == (z > 0.0 ? "grass" : z < 0.0 ? "dirt" : "rock"));
+        }
+      }
+
+      const auto repeated = builder.createTerrain(bounds, options, "dirt");
+      REQUIRE(repeated.is_success());
+      REQUIRE(repeated.value().size() == result.value().size());
+      for (size_t i = 0; i < result.value().size(); ++i)
+      {
+        CHECK(repeated.value()[i].bounds() == result.value()[i].bounds());
+      }
+
+      // Check that every column remains covered exactly once after merging.
+      for (auto y = -24; y < 64; y += options.cellSize)
+      {
+        for (auto x = -56; x < 64; x += options.cellSize)
+        {
+          const auto center = vm::vec3d{double(x), double(y), -8.0};
+          CHECK(
+            std::ranges::count_if(
+              result.value(),
+              [&](const auto& brush) { return brush.bounds().contains(center); })
+            == 1);
+        }
+      }
+    }
+
+    SECTION("a flat voxel surface merges into one brush")
+    {
+      options.surface = TerrainSurface::Voxel;
+      options.smooth = true;
+      const auto bounds = vm::bbox3d{{0, 0, 0}, {64, 64, 16}};
+      const auto result = builder.createTerrain(bounds, options, "terrain");
+      REQUIRE(result.is_success());
+      REQUIRE(result.value().size() == 1u);
+      CHECK(result.value().front().bounds() == bounds);
+    }
+
+    SECTION("rejects oversized and invalid grids")
+    {
+      CHECK(builder.createTerrain(vm::bbox3d{512.0}, options, "terrain").is_error());
+      CHECK(builder.createTerrain(vm::bbox3d{1.0}, options, "terrain").value().empty());
+      options.cellSize = 0;
+      CHECK(builder.createTerrain(vm::bbox3d{64.0}, options, "terrain").is_error());
+    }
+  }
 
   SECTION("createCube")
   {

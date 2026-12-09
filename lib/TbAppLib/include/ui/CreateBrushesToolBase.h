@@ -66,7 +66,10 @@ public:
   void clearBrushes();
   void cancel();
 
-  void render(render::RenderContext& renderContext, render::RenderBatch& renderBatch);
+  void render(
+    render::RenderContext& renderContext,
+    render::RenderBatch& renderBatch,
+    bool showBrushCount = false);
 
 protected:
   void updateBrushes(std::vector<std::unique_ptr<mdl::BrushNode>> brushNodes);

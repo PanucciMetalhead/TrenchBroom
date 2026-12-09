@@ -184,6 +184,7 @@ target_sources(TbMdlLib
     ${CMAKE_CURRENT_SOURCE_DIR}/src/TagAttribute.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/TagManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/TagMatcher.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Terrain.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/TagVisitor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Transaction.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UndoableCommand.cpp

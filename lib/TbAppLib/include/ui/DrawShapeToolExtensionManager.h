@@ -21,6 +21,7 @@
 
 #include "base/Notifier.h"
 #include "ui/DrawShapeToolExtension.h"
+#include "ui/DrawShapeToolExtensionKind.h"
 #include "ui/DrawShapeToolParameters.h"
 
 #include <memory>
@@ -50,6 +51,7 @@ public:
   const std::vector<DrawShapeToolExtension*> extensions() const;
 
   const DrawShapeToolExtension& currentExtension() const;
+  DrawShapeToolExtensionKind currentExtensionKind() const;
   bool setCurrentExtensionIndex(size_t currentExtensionIndex);
 
   Result<std::vector<mdl::Brush>> createBrushes(const vm::bbox3d& bounds) const;

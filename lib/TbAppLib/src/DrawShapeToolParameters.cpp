@@ -21,6 +21,8 @@
 
 #include "kd/contracts.h"
 
+#include <utility>
+
 namespace tb::ui
 {
 
@@ -204,6 +206,20 @@ void DrawShapeToolParameters::setIncrementRockSeed(const bool incrementRockSeed)
   if (incrementRockSeed != m_incrementRockSeed)
   {
     m_incrementRockSeed = incrementRockSeed;
+    parametersDidChangeNotifier();
+  }
+}
+
+const mdl::TerrainOptions& DrawShapeToolParameters::terrainOptions() const
+{
+  return m_terrainOptions;
+}
+
+void DrawShapeToolParameters::setTerrainOptions(mdl::TerrainOptions options)
+{
+  if (m_terrainOptions != options)
+  {
+    m_terrainOptions = std::move(options);
     parametersDidChangeNotifier();
   }
 }

@@ -19,7 +19,9 @@
 
 #include "ui/DrawShapeToolExtensions.h"
 
+#include "gl/MaterialManager.h"
 #include "mdl/BrushBuilder.h"
+#include "mdl/BrushFace.h"
 #include "mdl/GameConfig.h"
 #include "mdl/GameInfo.h"
 #include "mdl/Map.h"
@@ -77,6 +79,8 @@ std::unique_ptr<DrawShapeToolExtension> createExtension(
     return std::make_unique<DrawShapeToolIcoSphereExtension>(document);
   case DrawShapeToolExtensionKind::Rock:
     return std::make_unique<DrawShapeToolRockExtension>(document);
+  case DrawShapeToolExtensionKind::Terrain:
+    return std::make_unique<DrawShapeToolTerrainExtension>(document);
   }
 
   return nullptr;
@@ -415,6 +419,49 @@ void DrawShapeToolRockExtension::brushesWereCreated(
     parameters.setRockSeed(
       rockSeed < DrawShapeToolParameters::MaxRockSeed ? rockSeed + 1 : 0);
   }
+}
+
+DrawShapeToolTerrainExtension::DrawShapeToolTerrainExtension(MapDocument& document)
+  : DrawShapeToolExtension{document}
+{
+}
+
+const std::string& DrawShapeToolTerrainExtension::name() const
+{
+  static const auto name = std::string{"Terrain"};
+  return name;
+}
+
+const std::filesystem::path& DrawShapeToolTerrainExtension::iconPath() const
+{
+  static const auto path = std::filesystem::path{"ShapeTool_Terrain.svg"};
+  return path;
+}
+
+Result<std::vector<mdl::Brush>> DrawShapeToolTerrainExtension::createBrushes(
+  const vm::bbox3d& bounds, const DrawShapeToolParameters& parameters) const
+{
+  auto& map = m_document.map();
+  const auto& faceConfig = map.gameInfo().gameConfig.faceAttribsConfig;
+  const auto builder = mdl::BrushBuilder{
+    map.worldNode().mapFormat(),
+    map.worldBounds(),
+    faceConfig.defaultUvAttributes,
+    faceConfig.defaultSurfaceAttributes};
+
+  return builder.createTerrain(
+           bounds, parameters.terrainOptions(), map.currentMaterialName())
+         | kdl::transform([&](auto brushes) {
+             auto& materials = map.materialManager();
+             for (auto& brush : brushes)
+             {
+               for (auto& face : brush.faces())
+               {
+                 face.setMaterial(materials.material(face.materialName()));
+               }
+             }
+             return brushes;
+           });
 }
 
 std::vector<std::unique_ptr<DrawShapeToolExtension>> createDrawShapeToolExtensions(

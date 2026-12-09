@@ -23,19 +23,30 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QFormLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QRandomGenerator>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStackedWidget>
+#include <QStringList>
 #include <QToolButton>
 
+#include "gl/Material.h"
+#include "gl/MaterialManager.h"
+#include "mdl/Map.h"
 #include "mdl/RockFormation.h"
+#include "mdl/Terrain.h"
 #include "ui/BitmapButton.h"
 #include "ui/DrawShapeToolExtension.h"
 #include "ui/DrawShapeToolExtensionKind.h"
 #include "ui/DrawShapeToolParameters.h"
+#include "ui/MapDocument.h"
 #include "ui/ViewConstants.h"
 
 #include "kd/ranges/to.h"
@@ -43,7 +54,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <ranges>
+#include <utility>
 
 namespace tb::ui
 {
@@ -140,9 +153,73 @@ DrawShapeToolExtensionPage* createExtensionPage(
     return new DrawShapeToolIcoSphereShapeExtensionPage{document, parameters, parent};
   case DrawShapeToolExtensionKind::Rock:
     return new DrawShapeToolRockShapeExtensionPage{document, parameters, parent};
+  case DrawShapeToolExtensionKind::Terrain:
+    return new DrawShapeToolTerrainExtensionPage{document, parameters, parent};
   }
 
   return nullptr;
+}
+
+void editTerrainSettings(
+  MapDocument& document, DrawShapeToolParameters& parameters, QWidget& parent)
+{
+  auto dialog = QDialog{&parent};
+  dialog.setWindowTitle(QObject::tr("Terrain Settings"));
+  auto* layout = new QFormLayout{&dialog};
+
+  auto options = parameters.terrainOptions();
+  auto* detail = new QSpinBox{};
+  detail->setRange(0, 100);
+  detail->setValue(options.detail);
+  detail->setToolTip(
+    QObject::tr("Controls roughness, fault count, hill count, or particle count."));
+  layout->addRow(QObject::tr("Detail"), detail);
+
+  auto* seed = new QSpinBox{};
+  seed->setRange(0, std::numeric_limits<int>::max());
+  seed->setValue(int(options.seed));
+  layout->addRow(QObject::tr("Seed"), seed);
+
+  const auto& materials = document.map().materialManager().materials();
+  auto names = QStringList{};
+  for (const auto* material : materials)
+  {
+    names.push_back(QString::fromStdString(material->name()));
+  }
+  names.sort(Qt::CaseInsensitive);
+
+  const auto addMaterial = [&](const QString& label, const std::string& name) {
+    auto* box = new QComboBox{};
+    box->setEditable(true);
+    box->setInsertPolicy(QComboBox::NoInsert);
+    box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    box->setMinimumContentsLength(24);
+    box->addItem(QString{});
+    box->addItems(names);
+    box->lineEdit()->setPlaceholderText(QObject::tr("Current material"));
+    box->setEditText(QString::fromStdString(name));
+    layout->addRow(label, box);
+    return box;
+  };
+
+  auto* top = addMaterial(QObject::tr("Top material"), options.topMaterial);
+  auto* side = addMaterial(QObject::tr("Side material"), options.sideMaterial);
+  auto* bottom = addMaterial(QObject::tr("Bottom material"), options.bottomMaterial);
+
+  auto* buttons = new QDialogButtonBox{QDialogButtonBox::Ok | QDialogButtonBox::Cancel};
+  QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+  QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+  layout->addRow(buttons);
+
+  if (dialog.exec() == QDialog::Accepted)
+  {
+    options.detail = detail->value();
+    options.seed = uint32_t(seed->value());
+    options.topMaterial = top->currentText().trimmed().toStdString();
+    options.sideMaterial = side->currentText().trimmed().toStdString();
+    options.bottomMaterial = bottom->currentText().trimmed().toStdString();
+    parameters.setTerrainOptions(std::move(options));
+  }
 }
 
 } // namespace
@@ -517,6 +594,67 @@ DrawShapeToolRockShapeExtensionPage::DrawShapeToolRockShapeExtensionPage(
     seedBox->setValue(int(m_parameters.rockSeed()));
     incrementSeedButton->setChecked(m_parameters.incrementRockSeed());
   });
+}
+
+DrawShapeToolTerrainExtensionPage::DrawShapeToolTerrainExtensionPage(
+  MapDocument& document, DrawShapeToolParameters& parameters, QWidget* parent)
+  : DrawShapeToolExtensionPage{parent}
+{
+  const auto& options = parameters.terrainOptions();
+  auto* algorithm = new QComboBox{};
+  algorithm->addItem(tr("Diamond-Square"), int(mdl::TerrainAlgorithm::DiamondSquare));
+  algorithm->addItem(tr("Fault Formation"), int(mdl::TerrainAlgorithm::FaultFormation));
+  algorithm->addItem(tr("Hill Algorithm"), int(mdl::TerrainAlgorithm::Hill));
+  algorithm->addItem(
+    tr("Particle Deposition"), int(mdl::TerrainAlgorithm::ParticleDeposition));
+  algorithm->setCurrentIndex(algorithm->findData(int(options.algorithm)));
+  algorithm->setAccessibleName(tr("Terrain algorithm"));
+
+  auto* surface = new QComboBox{};
+  surface->addItem(tr("Sloped"), int(mdl::TerrainSurface::Sloped));
+  surface->addItem(tr("Voxel"), int(mdl::TerrainSurface::Voxel));
+  surface->setCurrentIndex(surface->findData(int(options.surface)));
+  surface->setAccessibleName(tr("Terrain surface"));
+
+  auto* cellSize = new QSpinBox{};
+  cellSize->setRange(1, 4096);
+  cellSize->setValue(options.cellSize);
+  cellSize->setToolTip(
+    tr("Cell spacing in map units. Voxel mode uses it for height steps too."));
+
+  auto* smooth = new QCheckBox{tr("Smooth Heights")};
+  smooth->setChecked(options.smooth);
+  smooth->setToolTip(tr(
+    "Average neighboring heights before generating brushes. Voxel faces remain flat."));
+
+  const auto updateOptions = [=, &parameters]() {
+    auto updated = parameters.terrainOptions();
+    updated.algorithm = mdl::TerrainAlgorithm(algorithm->currentData().toInt());
+    updated.surface = mdl::TerrainSurface(surface->currentData().toInt());
+    updated.cellSize = cellSize->value();
+    updated.smooth = smooth->isChecked();
+    parameters.setTerrainOptions(std::move(updated));
+  };
+  connect(algorithm, &QComboBox::currentIndexChanged, this, updateOptions);
+  connect(surface, &QComboBox::currentIndexChanged, this, updateOptions);
+  connect(cellSize, &QSpinBox::valueChanged, this, updateOptions);
+  connect(smooth, &QCheckBox::toggled, this, updateOptions);
+
+  auto* settings = new QPushButton{tr("Settings…")};
+  connect(settings, &QPushButton::clicked, this, [&document, &parameters, this]() {
+    editTerrainSettings(document, parameters, *this);
+  });
+
+  auto* cellLabel = new QLabel{tr("Cell")};
+  cellLabel->setBuddy(cellSize);
+
+  addWidget(algorithm);
+  addWidget(surface);
+  addWidget(cellLabel);
+  addWidget(cellSize);
+  addWidget(smooth);
+  addWidget(settings);
+  addApplyButton(document);
 }
 
 std::vector<DrawShapeToolExtensionPage*> createDrawShapeToolExtensionPages(

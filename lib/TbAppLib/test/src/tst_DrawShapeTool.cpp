@@ -19,12 +19,14 @@
 
 #include "base/PreferenceManager.h"
 #include "mdl/BrushBuilder.h"
+#include "mdl/BrushFace.h"
 #include "mdl/BrushNode.h"
 #include "mdl/GroupNode.h"
 #include "mdl/LayerNode.h"
 #include "mdl/Map.h"
 #include "mdl/Map_Nodes.h"
 #include "mdl/Map_Selection.h"
+#include "mdl/Terrain.h"
 #include "mdl/WorldNode.h"
 #include "prefs/Preferences.h"
 #include "ui/DrawShapeTool.h"
@@ -152,6 +154,43 @@ TEST_CASE("DrawShapeTool")
     tool.update(bounds);
     tool.createBrushes(tool.groupNameForCreatedBrushes());
     CHECK(parameters.rockSeed() == 1);
+  }
+
+  SECTION("terrain is inserted as a group and undone in one step")
+  {
+    auto& extensions = tool.extensionManager();
+    REQUIRE(
+      extensions.setCurrentExtensionIndex(indexOfExtensionNamed(extensions, "Terrain")));
+    auto options = mdl::TerrainOptions{};
+    options.surface = mdl::TerrainSurface::Voxel;
+    options.algorithm = mdl::TerrainAlgorithm::Hill;
+    options.seed = 42;
+    options.topMaterial = "grass";
+    extensions.parameters().setTerrainOptions(options);
+
+    const auto before = map.worldNode().defaultLayer()->childCount();
+    tool.update(bounds);
+    REQUIRE(tool.hasBrushes());
+    CHECK(map.worldNode().defaultLayer()->childCount() == before);
+    tool.createBrushes(tool.groupNameForCreatedBrushes());
+
+    REQUIRE(map.selection().nodes.size() == 1u);
+    const auto* group =
+      dynamic_cast<const mdl::GroupNode*>(map.selection().nodes.front());
+    REQUIRE(group != nullptr);
+    CHECK(group->group().name() == "Terrain");
+    CHECK(group->childCount() > 1u);
+    for (const auto* child : group->children())
+    {
+      const auto* brushNode = dynamic_cast<const mdl::BrushNode*>(child);
+      REQUIRE(brushNode != nullptr);
+      CHECK(std::ranges::any_of(brushNode->brush().faces(), [](const auto& face) {
+        return face.normal().z() > 0.0 && face.materialName() == "grass";
+      }));
+    }
+
+    map.undoCommand();
+    CHECK(map.worldNode().defaultLayer()->childCount() == before);
   }
 
   SECTION("applying the parameters replaces the selection with the shape")

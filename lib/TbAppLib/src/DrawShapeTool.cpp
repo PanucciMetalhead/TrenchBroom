@@ -83,6 +83,15 @@ bool DrawShapeTool::cancel()
   return m_extensionManager.setCurrentExtensionIndex(0);
 }
 
+void DrawShapeTool::render(
+  render::RenderContext& renderContext, render::RenderBatch& renderBatch)
+{
+  CreateBrushesToolBase::render(
+    renderContext,
+    renderBatch,
+    m_extensionManager.currentExtensionKind() == DrawShapeToolExtensionKind::Terrain);
+}
+
 DrawShapeToolExtensionManager& DrawShapeTool::extensionManager()
 {
   return m_extensionManager;
