@@ -12,6 +12,23 @@ TrenchBroom is a modern cross-platform level editor for Quake-engine based games
 - Video Tutorial Series:  https://www.youtube.com/playlist?list=PLgDKRPte5Y0AZ_K_PZbWbgBAEt5xf74aE
 - Manual:    https://trenchbroom.github.io/manual/latest
 
+## Additions in this fork
+
+This fork of [TrenchBroom/TrenchBroom](https://github.com/TrenchBroom/TrenchBroom) adds terrain generation and KVX voxel entity models.
+
+- **Terrain shape tool:** Generate editable brush terrain with Diamond-Square, Fault Formation, Hill Algorithm, or Particle Deposition.
+- **Sloped and voxel terrain:** Choose triangular slopes or blocky columns, with equal-height rectangular neighbors merged in voxel mode.
+- **Terrain controls:** Reproducible seeds, detail, height smoothing, cell size, separate top/side/bottom materials, brush-count previews, and shape-tool grouping.
+- **KVX voxel models:** Load full-resolution voxel geometry and embedded palettes for entity previews in the map view and entity browser, including pivot placement and visible-face flags.
+- **Voxel model selection:** Correct quad triangulation for model picking.
+- **Terrain demo:** A [terrain survey map](demos/terrain_survey/terrain_survey.map), with compiled BSP, lighting, and WAD files in the same directory.
+
+See the [terrain instructions](app/TrenchBroom/resources/documentation/manual/index.md#generating-terrain) for usage. KVX previews require a game configuration and entity definitions referencing your own model assets; the screenshot's Voxel Doom assets are not bundled here.
+
+![Voxel Doom entities displayed in the map view and entity browser](docs/images/voxel-doom-editor.png)
+
+*Voxel Doom editing with KVX entity previews, shown in the user-provided screenshot.*
+
 ## Features
 * **General**
   - Full support for editing in 3D and in up to three 2D views

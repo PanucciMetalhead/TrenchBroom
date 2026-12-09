@@ -33,7 +33,7 @@ TrenchBroom is a level editing program for brush-based game engines such as Quak
   - Support for FGD, ENT and DEF files for entity definitions
   - Mod support
   - Entity link visualization
-  - Displays 3D models in the editor (supports mdl, md2, md3, bsp, dkm)
+  - Displays 3D models in the editor (supports mdl, md2, md3, bsp, dkm, kvx)
   - Smart entity property editors
 
 ## About this Document
@@ -478,6 +478,7 @@ Cone                   Creates a cone with a variable number of sides
 Spheroid (UV)          Creates a spheroid shape made up of triangles and quads with two poles
 Spheroid (Icosahedron) Creates a spheroid shape made up of triangles, based on an icosahedron
 Rock                   Creates a randomized rock formation made up of one or more brushes
+Terrain                Creates sloped or blocky terrain from a seeded heightfield
 
 Note that the cylinder, cone, UV sphere and arch shapes all have similar options, namely the number of sides and a circle mode.
 By using the same values for these options across different shapes, TrenchBroom will create shapes that fit onto each other perfectly.
@@ -522,6 +523,16 @@ The _Detail_ slider controls how complex the rock formation is. Each type interp
 The _Seed_ determines the random variations of the rock formation. The same type, detail, seed and bounds always produce the same rock formation, so you can change the seed to try different variations of a rock formation. The button next to the seed sets a random seed. If you toggle the button to the right of it, the seed is incremented every time you create a rock or apply the parameters to the selection, so that every new rock formation looks different.
 
 The vertices of a rock formation are snapped to the integer grid, except for the slanted tops of columns and basalt.
+
+#### Generating terrain
+
+Choose _Terrain_ in the shape menu and drag out a volume. In the 3D view, hold #key(Alt) during the drag to adjust the vertical extent. In a top-down 2D view, the height comes from the reference bounds, like other shapes. The lower bound is the base and the vertical extent sets the available relief.
+
+Choose Diamond-Square for fractal terrain, Fault Formation for ridges and escarpments, Hill Algorithm for overlapping mounds, or Particle Deposition for piles that spread outward as particles settle. In _Settings_, _Detail_ controls roughness or how many faults, hills, or particles are generated. Reuse the same settings, seed, and bounds to recreate a terrain. Enable _Smooth Heights_ to average nearby samples before the brushes are generated.
+
+_Sloped_ makes two triangular solid brushes per cell. _Voxel_ makes flat-topped columns and merges equal-height neighbors when they form a rectangle. _Cell_ sets the horizontal spacing in map units and also sets the height step in Voxel mode. The terrain fits within whole cells of the world-aligned lattice inside the drawn bounds. Allow at least two cells of vertical space to see height variation in Voxel mode. The drag preview shows the brush count. Increase the cell size if the footprint exceeds 64 cells on either side or 1024 cells in total.
+
+Open _Settings_ to set the top, side, and bottom materials. Blank fields use the current material. The result is editable map geometry and uses the shape tool's grouping setting.
 
 ### Creating Complex Shapes
 
