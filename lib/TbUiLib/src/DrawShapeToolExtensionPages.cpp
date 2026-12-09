@@ -38,8 +38,9 @@
 #include <QToolButton>
 
 #include "gl/Material.h"
-#include "gl/MaterialManager.h"
+#include "mdl/AssetManager.h"
 #include "mdl/Map.h"
+#include "mdl/MaterialManager.h"
 #include "mdl/RockFormation.h"
 #include "mdl/Terrain.h"
 #include "ui/BitmapButton.h"
@@ -180,7 +181,7 @@ void editTerrainSettings(
   seed->setValue(int(options.seed));
   layout->addRow(QObject::tr("Seed"), seed);
 
-  const auto& materials = document.map().materialManager().materials();
+  const auto& materials = document.map().assetManager().materialManager().materials();
   auto names = QStringList{};
   for (const auto* material : materials)
   {

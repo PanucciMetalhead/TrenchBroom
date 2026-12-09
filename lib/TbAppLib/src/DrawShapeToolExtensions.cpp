@@ -19,12 +19,13 @@
 
 #include "ui/DrawShapeToolExtensions.h"
 
-#include "gl/MaterialManager.h"
+#include "mdl/AssetManager.h"
 #include "mdl/BrushBuilder.h"
 #include "mdl/BrushFace.h"
 #include "mdl/GameConfig.h"
 #include "mdl/GameInfo.h"
 #include "mdl/Map.h"
+#include "mdl/MaterialManager.h"
 #include "mdl/WorldNode.h"
 #include "ui/DrawShapeToolExtensionKind.h"
 #include "ui/DrawShapeToolParameters.h"
@@ -452,7 +453,7 @@ Result<std::vector<mdl::Brush>> DrawShapeToolTerrainExtension::createBrushes(
   return builder.createTerrain(
            bounds, parameters.terrainOptions(), map.currentMaterialName())
          | kdl::transform([&](auto brushes) {
-             auto& materials = map.materialManager();
+             auto& materials = map.assetManager().materialManager();
              for (auto& brush : brushes)
              {
                for (auto& face : brush.faces())
