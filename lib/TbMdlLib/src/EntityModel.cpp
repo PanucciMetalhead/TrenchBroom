@@ -142,6 +142,19 @@ void EntityModelFrame::addToSpacialTree(
   const size_t index,
   const size_t count)
 {
+  const auto addTriangle = [&](const size_t a, const size_t b, const size_t c) {
+    const auto& p1 = gl::getVertexComponent<0>(vertices[index + a]);
+    const auto& p2 = gl::getVertexComponent<0>(vertices[index + b]);
+    const auto& p3 = gl::getVertexComponent<0>(vertices[index + c]);
+    const auto bounds = vm::bbox3f::build(std::array{p1, p2, p3});
+
+    const auto triIndex = m_tris.size() / 3u;
+    m_tris.push_back(p1);
+    m_tris.push_back(p2);
+    m_tris.push_back(p3);
+    m_spacialTree.insert(*bounds, triIndex);
+  };
+
   switch (primType)
   {
   case gl::PrimType::Points:
@@ -155,17 +168,7 @@ void EntityModelFrame::addToSpacialTree(
     m_tris.reserve(m_tris.size() + count);
     for (size_t i = 0; i < count; i += 3)
     {
-      const auto& p1 = gl::getVertexComponent<0>(vertices[index + i + 0]);
-      const auto& p2 = gl::getVertexComponent<0>(vertices[index + i + 1]);
-      const auto& p3 = gl::getVertexComponent<0>(vertices[index + i + 2]);
-      const auto bounds = vm::bbox3f::build(std::array{p1, p2, p3});
-
-      const auto triIndex = m_tris.size() / 3u;
-      m_tris.push_back(p1);
-      m_tris.push_back(p2);
-      m_tris.push_back(p3);
-
-      m_spacialTree.insert(*bounds, triIndex);
+      addTriangle(i, i + 1, i + 2);
     }
     break;
   }
@@ -175,22 +178,23 @@ void EntityModelFrame::addToSpacialTree(
 
     m_tris.reserve(m_tris.size() + (count - 2) * 3);
 
-    const auto& p1 = gl::getVertexComponent<0>(vertices[index]);
     for (size_t i = 1; i < count - 1; ++i)
     {
-      const auto& p2 = gl::getVertexComponent<0>(vertices[index + i]);
-      const auto& p3 = gl::getVertexComponent<0>(vertices[index + i + 1]);
-      const auto bounds = vm::bbox3f::build(std::array{p1, p2, p3});
-
-      const auto triIndex = m_tris.size() / 3u;
-      m_tris.push_back(p1);
-      m_tris.push_back(p2);
-      m_tris.push_back(p3);
-      m_spacialTree.insert(*bounds, triIndex);
+      addTriangle(0, i, i + 1);
     }
     break;
   }
-  case gl::PrimType::Quads:
+  case gl::PrimType::Quads: {
+    contract_assert(count % 4 == 0);
+
+    m_tris.reserve(m_tris.size() + count / 4 * 6);
+    for (size_t i = 0; i < count; i += 4)
+    {
+      addTriangle(i, i + 1, i + 2);
+      addTriangle(i, i + 2, i + 3);
+    }
+    break;
+  }
   case gl::PrimType::QuadStrip:
   case gl::PrimType::TriangleStrip: {
     contract_assert(count > 2);
@@ -198,25 +202,14 @@ void EntityModelFrame::addToSpacialTree(
     m_tris.reserve(m_tris.size() + (count - 2) * 3);
     for (size_t i = 0; i < count - 2; ++i)
     {
-      const auto& p1 = gl::getVertexComponent<0>(vertices[index + i + 0]);
-      const auto& p2 = gl::getVertexComponent<0>(vertices[index + i + 1]);
-      const auto& p3 = gl::getVertexComponent<0>(vertices[index + i + 2]);
-      const auto bounds = vm::bbox3f::build(std::array{p1, p2, p3});
-
-      const auto triIndex = m_tris.size() / 3u;
       if (i % 2 == 0)
       {
-        m_tris.push_back(p1);
-        m_tris.push_back(p2);
-        m_tris.push_back(p3);
+        addTriangle(i, i + 1, i + 2);
       }
       else
       {
-        m_tris.push_back(p1);
-        m_tris.push_back(p3);
-        m_tris.push_back(p2);
+        addTriangle(i, i + 2, i + 1);
       }
-      m_spacialTree.insert(*bounds, triIndex);
     }
     break;
   }

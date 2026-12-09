@@ -29,6 +29,7 @@
 #include "mdl/LoadDkmModel.h"
 #include "mdl/LoadFmModel.h"
 #include "mdl/LoadImageSpriteModel.h"
+#include "mdl/LoadKvxModel.h"
 #include "mdl/LoadMd2Model.h"
 #include "mdl/LoadMd3Model.h"
 #include "mdl/LoadMdlModel.h"
@@ -57,6 +58,10 @@ Result<EntityModelData> loadEntityModelData(
   return fs.openFile(path) | kdl::and_then([&](auto file) -> Result<EntityModelData> {
            auto reader = file->reader().buffer();
 
+           if (canLoadKvxModel(path))
+           {
+             return loadKvxModel(modelName, reader);
+           }
            if (canLoadMdlModel(path, reader))
            {
              return loadMdlModel(modelName, reader, palette, fs, logger);
