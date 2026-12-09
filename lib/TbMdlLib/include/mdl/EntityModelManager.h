@@ -19,7 +19,6 @@
 
 #pragma once
 
-#include "base/Result.h"
 #include "gl/ResourceId.h"
 #include "mdl/EntityModel.h"
 #include "mdl/ModelSpecification.h"
@@ -33,11 +32,6 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-
-namespace kdl
-{
-class task_manager;
-}
 
 namespace tb
 {
@@ -74,11 +68,11 @@ private:
   CreateEntityModelDataResource m_createResource;
   Logger& m_logger;
 
-  // Cache Quake 3 shaders to use when loading models
-  std::vector<Quake3Shader> m_shaders;
+  // The Quake 3 shaders to use when loading models
+  const std::vector<Quake3Shader>& m_shaders;
 
   // The palette to use when loading models
-  std::optional<Palette> m_palette;
+  const std::optional<Palette>& m_palette;
 
   mutable std::unordered_map<std::filesystem::path, EntityModel, kdl::path_hash> m_models;
   mutable std::unordered_map<ModelSpecification, std::unique_ptr<gl::MaterialRenderer>>
@@ -91,14 +85,13 @@ public:
   EntityModelManager(
     const GameInfo& gameInfo,
     const fs::FileSystem& gameFilesystem,
-    std::optional<Palette> palette,
+    const std::vector<Quake3Shader>& shaders,
+    const std::optional<Palette>& palette,
     CreateEntityModelDataResource createResource,
     Logger& logger);
   ~EntityModelManager();
 
   void clear();
-  void reloadShaders(kdl::task_manager& taskManager);
-  void setPalette(std::optional<Palette> palette);
 
   gl::MaterialRenderer* renderer(const ModelSpecification& spec) const;
 
@@ -109,7 +102,7 @@ public:
     const std::vector<gl::ResourceId>& resourceIds) const;
 
 private:
-  Result<EntityModel> loadModel(const std::filesystem::path& path) const;
+  EntityModel loadModel(const std::filesystem::path& path) const;
 
 public:
   void prepare(gl::Gl& gl, gl::VboManager& vboManager);

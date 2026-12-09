@@ -2,6 +2,7 @@ add_executable(TbMdlLibTest)
 EMBED_UTF8_MANIFEST(TbMdlLibTest)
 
 target_sources(TbMdlLibTest PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_AssetManager.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_AssetUtils.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_Autosaver.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_BezierPatch.cpp
@@ -56,6 +57,7 @@ target_sources(TbMdlLibTest PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_LoadMdlModel.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_LoadMdxModel.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_LoadMipTexture.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_LoadShaders.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_LoadSpriteModel.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_LoadWalTexture.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_Map_Assets.cpp
@@ -81,6 +83,7 @@ target_sources(TbMdlLibTest PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_Map.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_MapFormat.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_MapHeader.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_MaterialManager.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_MaterialUtils.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_ModelDefinition.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/tst_ModelUtils.cpp
