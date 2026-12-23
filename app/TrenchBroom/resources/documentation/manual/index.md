@@ -596,9 +596,46 @@ Finally, you can create specific entities by assigning a keyboard shortcut in th
 
 Additionally, you can also assign a keyboard shortcut to create a specific brush entity in the [preferences](#keyboard_shortcuts).
 
-Often, it is much quicker to create new objects by duplicating existing ones. Objects can be duplicated using dedicated functions in TrenchBroom, or just by copying and pasting them.
+#### Sector lighting for FTEQW Delta
+
+In the Quake game configuration with `Quake.fgd`, draw one or more brushes filling the space you want to light. Use an ordinary solid texture so qbsp keeps the volume. Select the brushes, right-click and choose **Create Brush Entity** → **light_sector**. The **Light Sector** smart tag makes the brushes translucent and lets you hide them while editing the room. When previewing the lighting, the 3D view hides the volume faces. The brushes remain selectable. Hiding the smart tag keeps the lighting active. Omitting a layer from export also excludes its lighting.
+
+In the Entity inspector, enable **Show default properties** if any rows are missing. Select a single sector and edit the following rows.
+
+- **classname**, **light** or **priority** opens the brightness slider and priority controls. Brightness ranges from 0 (black) to 255 (full). Higher priority wins where volumes overlap. Use different priorities to avoid relying on BSP entity order.
+- **_color** opens the RGB picker. White (`255 255 255`) leaves the original colors unchanged.
+- **style** offers Quake lightstyles including static (0), flicker (1), strobe (9) and pulse (11). Type a custom number to control multiple sectors together from QuakeC. The game supplies the animation patterns.
+
+##### Comparing the preview modes
+
+Open **View Options** → **Renderer** and choose a mode. The setting applies to 3D views and persists across maps. Maps without sectors keep their normal lighting.
+
+| Mode | What you see in the editor |
+| --- | --- |
+| Off | Normal editor shading and visible volume faces. |
+| 1 · Sectors only | Sector color and brightness replace face shading. Surfaces outside sectors keep their texture colors. |
+| 2 · Sectors × face shading | Sector color multiplies the editor's shading. Enable **Shade faces** to see the difference. Delta uses compiled static lighting, which is unavailable in the source map. |
+| 3 · Classic falloff | Mode 1 with distance darkening and darker X-facing walls. Move the camera down a hallway to see the falloff. |
+
+##### Trying a flickering corridor
+
+Set the corridor sector to brightness `170`, white tint and style `10` (fluorescent flicker). Give a nearby alcove its own sector with brightness `255`, tint `255 45 20`, priority `1` and style `0`. Leave the corridor priority at `0`. Where the volumes overlap, the red light wins.
+
+Enable **Animate sector lights**. In these two frames from Delta's `sectors.map` in mode 2, watch the ceiling and floor of the passage to the right of the armor.
+
+![The corridor during a bright frame of style 10](images/SectorLit.png)
+
+![The same corridor during a dark frame, with the red armor alcove still lit](images/SectorDark.png)
+
+The preview plays stock Quake styles 1–11 at ten steps per second. Sectors with the same style stay in sync. Turn animation off to inspect base brightness. Custom QuakeC patterns appear static. The preview uses the original brushes, so compiler changes to geometry or entity order can affect the final result.
+
+##### Checking the result in Delta
+
+Compile the map with qbsp and load it in a build of FTEQW Delta with sector lighting support. Use `r_sectorlighting 1`, `r_sectorlighting 2` or `r_sectorlighting 3` in the engine console to compare the corresponding mode. Modes 1 and 3 work without a light bake. Use `gpu_info` to check the sector count if the lighting is missing. Set `r_sectorlighting 0` to disable it.
 
 ### Duplicating Objects {#duplicating_objects}
+
+Often, it is much quicker to create new objects by duplicating existing ones. Objects can be duplicated using dedicated functions in TrenchBroom, or just by copying and pasting them.
 
 The currently selected objects can be duplicated by choosing #menu(Menu/Edit/Duplicate). This will duplicate the objects in place, that is, the duplicates retain the exact position of the original objects. To give visual feedback, the duplicated objects are flashed in white really quickly. In the following short clip, you can see that the selected brush gets duplicated. After that, the duplicated brush is moved upwards.
 

@@ -14,7 +14,7 @@ TrenchBroom is a modern cross-platform level editor for Quake-engine based games
 
 ## Additions in this fork
 
-This fork of [TrenchBroom/TrenchBroom](https://github.com/TrenchBroom/TrenchBroom) adds terrain generation and KVX voxel entity models.
+This fork of [TrenchBroom/TrenchBroom](https://github.com/TrenchBroom/TrenchBroom) adds terrain generation, KVX voxel entity models and live FTEQW Delta sector lighting previews.
 
 - **Terrain shape tool:** Generate editable brush terrain with Diamond-Square, Fault Formation, Hill Algorithm, or Particle Deposition.
 - **Sloped and voxel terrain:** Choose triangular slopes or blocky columns, with equal-height rectangular neighbors merged in voxel mode.
@@ -28,6 +28,18 @@ See the [terrain instructions](app/TrenchBroom/resources/documentation/manual/in
 ![Voxel Doom entities displayed in the map view and entity browser](docs/images/voxel-doom-editor.png)
 
 *Voxel Doom editing with KVX entity previews, shown in the user-provided screenshot.*
+
+### Sector lighting for FTEQW Delta
+
+Draw solid brushes to fill the space you want to light. With Quake and `Quake.fgd` selected, right-click the brushes and choose **Create Brush Entity → light_sector**. Set brightness, RGB tint, priority and lightstyle in the Entity inspector. Open **View Options → Renderer** and choose **1 · Sectors only** for an immediate 3D preview. Enable **Animate sector lights** to play the stock Quake patterns.
+
+| Corridor lit | Corridor dark |
+| --- | --- |
+| ![Lit corridor next to the red armor alcove](app/TrenchBroom/resources/documentation/manual/images/SectorLit.png) | ![The same corridor during a dark frame of lightstyle 10](app/TrenchBroom/resources/documentation/manual/images/SectorDark.png) |
+
+Both screenshots show Delta’s `sectors.map` in mode 2. The corridor flickers while the higher-priority red alcove stays lit. The map and game assets shown here are external to this repository.
+
+See the [sector lighting guide](app/TrenchBroom/resources/documentation/manual/index.md#sector-lighting-for-fteqw-delta) for the three preview modes, a flicker example and instructions for testing in Delta.
 
 ## Features
 * **General**
