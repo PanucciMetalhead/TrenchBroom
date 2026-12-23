@@ -260,6 +260,28 @@ They rip pieces of their flesh off themselves and throw them as their attack. Th
 // lights
 //
 
+@SolidClass color(96 196 255) = light_sector : "FTEQW Delta lighting volume. Use solid textures and compile with qbsp. Enable r_sectorlighting in Delta."
+[
+	light(integer) : "Brightness (0-255)" : 255
+	_color(color255) : "RGB tint (0-255)" : "255 255 255"
+	priority(integer) : "Priority" : 0 : "Higher values win overlaps. The first BSP entity wins ties."
+	style(choices) : "Lightstyle" : 0 : "Enter a custom Quake lightstyle number to share animation or switch sectors together." =
+	[
+		0 : "Static"
+		1 : "Flicker"
+		2 : "Strong pulse"
+		3 : "Candle A"
+		4 : "Fast strobe"
+		5 : "Gentle pulse"
+		6 : "Flicker B"
+		7 : "Candle B"
+		8 : "Candle C"
+		9 : "Strobe"
+		10 : "Fluorescent flicker"
+		11 : "Pulse"
+	]
+]
+
 @baseclass color(255 255 40) = Light [
 	light(integer) : "Brightness" : 300
 	wait(integer) : "Fade distance multiplier" : 1

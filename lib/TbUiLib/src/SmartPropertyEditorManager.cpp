@@ -33,6 +33,7 @@
 #include "ui/SmartDefaultPropertyEditor.h"
 #include "ui/SmartFlagsEditor.h"
 #include "ui/SmartPropertyEditor.h"
+#include "ui/SmartSectorEditor.h"
 #include "ui/SmartWadEditor.h"
 
 #include "kd/contracts.h"
@@ -120,6 +121,12 @@ void SmartPropertyEditorManager::createEditors()
 {
   contract_pre(m_editors.empty());
 
+  registerEditor(
+    [](const auto& key, const auto& nodes) {
+      return nodes.size() == 1 && nodes.front()->entity().classname() == "light_sector"
+             && (key.empty() || key == "classname" || key == "light" || key == "priority");
+    },
+    new SmartSectorEditor{m_document, this});
   registerEditor(
     makeSmartTypeEditorMatcher<mdl::PropertyValueTypes::Flags>(),
     new SmartFlagsEditor{m_document, this});
