@@ -19,6 +19,8 @@
  along with TrenchBroom. If not, see <http://www.gnu.org/licenses/>.
  */
 
+uniform int SectorMode;
+vec3 sectorLight(vec3 position, float normalX);
 uniform float Brightness;
 uniform float Alpha;
 uniform bool ApplyMaterial;
@@ -30,6 +32,7 @@ uniform bool RenderGrid;
 uniform float GridSize;
 uniform float GridAlpha;
 uniform bool ShadeFaces;
+uniform bool SkipSector;
 uniform bool ShowFog;
 
 varying vec4 modelCoordinates;
@@ -66,7 +69,17 @@ void main()
     discard;
   }
 
-  gl_FragColor = vec4(vec3(Brightness / 2.0 * gl_FragColor), gl_FragColor.a);
+  bool lit = SectorMode != 0 && !SkipSector;
+  vec3 lighting = vec3(1.0);
+  if (lit)
+  {
+    lighting = sectorLight(modelCoordinates.xyz, modelNormal.x);
+    gl_FragColor.rgb *= lighting;
+  }
+
+  // Replacement modes use the source albedo without the editor brightness boost.
+  float exposure = lit && SectorMode != 2 ? 1.0 : Brightness;
+  gl_FragColor = vec4(vec3(exposure / 2.0 * gl_FragColor), gl_FragColor.a);
   gl_FragColor = vec4(clamp(2.0 * gl_FragColor.rgb, 0.0, 1.0), gl_FragColor.a);
 
   // Preserve the texture's real alpha (needed for translucent materials) rather than
@@ -89,7 +102,7 @@ void main()
     gl_FragColor = clamp(brightnessCorrection * gl_FragColor, 0.0, 1.0);
   }
 
-  if (ShadeFaces)
+  if (ShadeFaces && (!lit || SectorMode == 2))
   {
     // angular dimming ( can be controlled with dimStrength )
     // TODO: make view option
@@ -171,7 +184,7 @@ void main()
     // speckling. The line is still composited onto the actual shaded fragment color.
     vec3 decisionColor =
       ApplyMaterial
-        ? clamp(Brightness * texture2D(Material, gl_TexCoord[0].st, 4.0).rgb, 0.0, 1.0)
+        ? clamp(exposure * lighting * texture2D(Material, gl_TexCoord[0].st, 4.0).rgb, 0.0, 1.0)
         : gl_FragColor.rgb;
 
     vec3 lineColor = adaptiveGridColor(decisionColor);

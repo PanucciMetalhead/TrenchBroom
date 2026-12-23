@@ -379,6 +379,7 @@ void EntityBrowserView::renderModels(
   entityModelManager.prepare(gl, vboManager());
 
   auto shader = gl::ActiveShader{gl, shaderManager(), gl::Shaders::EntityModelShader};
+  shader.set("SectorMode", 0);
   shader.set("ApplyTinting", false);
   shader.set("Brightness", pref(Preferences::Brightness));
   shader.set("GrayScale", false);

@@ -19,6 +19,7 @@
 
 #include "render/BrushRenderer.h"
 
+#include "base/PreferenceManager.h"
 #include "gl/Material.h"
 #include "mdl/Brush.h"
 #include "mdl/BrushFace.h"
@@ -26,7 +27,9 @@
 #include "mdl/BrushNode.h"
 #include "mdl/BrushRendererBrushCache.h"
 #include "mdl/EditorContext.h"
+#include "mdl/EntityNodeBase.h"
 #include "mdl/TagAttribute.h"
+#include "prefs/Preferences.h"
 #include "render/BrushRendererArrays.h"
 #include "render/RenderContext.h"
 
@@ -40,6 +43,12 @@ namespace tb::render
 
 namespace
 {
+
+bool isSector(const mdl::BrushNode& brush)
+{
+  const auto* owner = brush.entity();
+  return owner && owner->entity().classname() == "light_sector";
+}
 
 class FilterWrapper : public BrushRenderer::Filter
 {
@@ -578,6 +587,14 @@ void BrushRenderer::validateBrush(const mdl::BrushNode& brushNode)
     }
   }
 
+  // Keep sector faces in the individually sorted batch so the 3D preview
+  // can omit them without affecting other views sharing this geometry.
+  const auto previewSector =
+    isSector(brushNode) && pref(Preferences::SectorLightingMode) > 0;
+  const auto transparent = [&](const mdl::BrushFace& face, const gl::Material* material) {
+    return previewSector || shouldDrawFaceInTransparentPass(brushNode, face, material);
+  };
+
   // insert face indices
 
   auto& facesSortedByMaterial = brushCache.cachedFacesSortedByMaterial();
@@ -605,7 +622,7 @@ void BrushRenderer::validateBrush(const mdl::BrushNode& brushNode)
       if (cache.face->isMarked())
       {
         contract_assert(cache.material == material);
-        if (shouldDrawFaceInTransparentPass(brushNode, *cache.face, material))
+        if (transparent(*cache.face, material))
         {
           transparentIndexCount += triIndicesCountForPolygon(cache.vertexCount);
         }
@@ -636,9 +653,7 @@ void BrushRenderer::validateBrush(const mdl::BrushNode& brushNode)
       for (size_t j = i; j < nextI; ++j)
       {
         const auto& cache = facesSortedByMaterial[j];
-        if (
-          cache.face->isMarked()
-          && shouldDrawFaceInTransparentPass(brushNode, *cache.face, material))
+        if (cache.face->isMarked() && transparent(*cache.face, material))
         {
           addTriIndicesForPolygon(
             currentDest,
@@ -680,9 +695,7 @@ void BrushRenderer::validateBrush(const mdl::BrushNode& brushNode)
       for (size_t j = i; j < nextI; ++j)
       {
         const auto& cache = facesSortedByMaterial[j];
-        if (
-          cache.face->isMarked()
-          && !shouldDrawFaceInTransparentPass(brushNode, *cache.face, material))
+        if (cache.face->isMarked() && !transparent(*cache.face, material))
         {
           addTriIndicesForPolygon(
             currentDest,
@@ -707,8 +720,13 @@ std::shared_ptr<std::vector<TransparentDrawItem>> BrushRenderer::
   {
     for (const auto& key : info.transparentFaceIndicesKeys)
     {
-      items->push_back(TransparentDrawItem{
-        key.material, key.block->pos, key.block->size, key.sortPosition});
+      items->push_back(
+        TransparentDrawItem{
+          key.material,
+          key.block->pos,
+          key.block->size,
+          key.sortPosition,
+          isSector(*brushNode)});
     }
   }
   return items;

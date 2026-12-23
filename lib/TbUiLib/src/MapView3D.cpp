@@ -74,6 +74,8 @@
 
 #include "vm/util.h"
 
+#include <chrono>
+
 namespace tb::ui
 {
 
@@ -134,6 +136,14 @@ void MapView3D::initializeToolChain(MapViewToolBox& toolBox)
 
 void MapView3D::connectObservers()
 {
+  const auto invalidate = [this](auto&&...) { m_sectors.reset(); };
+  m_notifierConnection += m_document.nodesDidChangeNotifier.connect(invalidate);
+  m_notifierConnection += m_document.nodesWereAddedNotifier.connect(invalidate);
+  m_notifierConnection += m_document.nodesWereRemovedNotifier.connect(invalidate);
+  m_notifierConnection += m_document.documentWasLoadedNotifier.connect(invalidate);
+  m_sectorTimer.setTimerType(Qt::PreciseTimer);
+  m_sectorTimer.setSingleShot(true);
+  connect(&m_sectorTimer, &QTimer::timeout, this, [this] { update(); });
   m_notifierConnection +=
     m_camera->cameraDidChangeNotifier.connect(this, &MapView3D::cameraDidChange);
 
@@ -561,9 +571,29 @@ void MapView3D::renderMap(
   render::RenderContext& renderContext,
   render::RenderBatch& renderBatch)
 {
+  const auto& map = m_document.map();
+  if (const auto mode = pref(Preferences::SectorLightingMode); mode > 0)
+  {
+    if (!m_sectors)
+    {
+      m_sectors.emplace(map.worldNode());
+    }
+    if (m_sectors->animated())
+    {
+      const auto animate = pref(Preferences::AnimateSectors);
+      using namespace std::chrono;
+      const auto ms =
+        duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+      m_sectors->update(size_t(ms / 100), animate);
+      if (animate && !m_sectorTimer.isActive())
+      {
+        m_sectorTimer.start(int(100 - ms % 100));
+      }
+    }
+    renderContext.setSectorLighting(mode, *m_sectors);
+  }
   renderer.render(renderContext, renderBatch);
 
-  const auto& map = m_document.map();
   if (const auto& bounds = map.selectionBounds();
       bounds && renderContext.showSelectionGuide())
   {

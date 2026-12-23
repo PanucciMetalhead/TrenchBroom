@@ -28,6 +28,7 @@ target_sources(TbRenderLib
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PrimitiveRenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/RenderBatch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/RenderContext.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SectorLighting.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/RenderService.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Renderable.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SelectionBoundsRenderer.cpp

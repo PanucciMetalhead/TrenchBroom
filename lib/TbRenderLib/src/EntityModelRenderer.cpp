@@ -223,6 +223,7 @@ void EntityModelRenderer::renderPass(RenderContext& renderContext, const bool tr
   auto& prefs = PreferenceManager::instance();
   auto shader =
     gl::ActiveShader{gl, renderContext.shaderManager(), gl::Shaders::EntityModelShader};
+  renderContext.bindSectorLighting(shader);
   shader.set("Brightness", prefs.get(Preferences::Brightness));
   shader.set("ApplyTinting", m_applyTinting);
   shader.set("TintColor", m_tintColor);

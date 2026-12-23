@@ -19,10 +19,14 @@
 
 #pragma once
 
+#include <QTimer>
+
 #include "base/NotifierConnection.h"
+#include "render/SectorLighting.h"
 #include "ui/MapViewBase.h"
 
 #include <filesystem>
+#include <optional>
 #include <vector>
 
 class QKeyEvent;
@@ -44,6 +48,8 @@ class MapView3D : public MapViewBase
 private:
   std::unique_ptr<gl::PerspectiveCamera> m_camera;
   std::unique_ptr<FlyModeHelper> m_flyModeHelper;
+  std::optional<render::SectorLighting> m_sectors;
+  QTimer m_sectorTimer;
   bool m_ignoreCameraChangeEvents = false;
 
   NotifierConnection m_notifierConnection;

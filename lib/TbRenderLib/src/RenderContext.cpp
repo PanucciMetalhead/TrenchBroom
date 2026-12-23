@@ -19,7 +19,10 @@
 
 #include "render/RenderContext.h"
 
+#include "gl/ActiveShader.h"
 #include "gl/Camera.h"
+#include "gl/GlInterface.h"
+#include "render/SectorLighting.h"
 
 namespace tb::render
 {
@@ -37,6 +40,61 @@ RenderContext::RenderContext(
   , m_fontManager{fontManager}
   , m_shaderManager{shaderManager}
 {
+}
+
+RenderContext::~RenderContext()
+{
+  if (m_sectorTexture)
+  {
+    m_gl.deleteTextures(1, &m_sectorTexture);
+  }
+}
+
+void RenderContext::setSectorLighting(const int mode, const SectorLighting& lighting)
+{
+  m_sectorMode = 0;
+  if (!render3D() || mode <= 0 || lighting.size() == 0)
+  {
+    return;
+  }
+  m_sectorMode = mode;
+  m_sectorWords = static_cast<int>(lighting.size());
+  m_sectorRows = static_cast<int>(lighting.words().size() / SectorLighting::Width);
+  if (!m_sectorTexture)
+  {
+    m_gl.genTextures(1, &m_sectorTexture);
+  }
+  m_gl.activeTexture(GL_TEXTURE0 + 1);
+  m_gl.bindTexture(GL_TEXTURE_2D, m_sectorTexture);
+  m_gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  m_gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  m_gl.texImage2D(
+    GL_TEXTURE_2D,
+    0,
+    GL_RGBA32F,
+    SectorLighting::Width,
+    m_sectorRows,
+    0,
+    GL_RGBA,
+    GL_FLOAT,
+    lighting.words().data());
+  m_gl.activeTexture(GL_TEXTURE0);
+}
+
+bool RenderContext::hasSectorLighting() const
+{
+  return m_sectorMode != 0;
+}
+
+void RenderContext::bindSectorLighting(gl::ActiveShader& shader) const
+{
+  shader.set("SectorMode", m_sectorMode);
+  if (hasSectorLighting())
+  {
+    shader.set("SectorData", 1);
+    shader.set("SectorWords", float(m_sectorWords));
+    shader.set("SectorRows", float(m_sectorRows));
+  }
 }
 
 gl::Gl& RenderContext::gl()

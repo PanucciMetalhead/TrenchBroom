@@ -289,6 +289,8 @@ inline constexpr auto FaceRenderModeAll = "all";
 inline auto FaceRenderMode =
   Preference<std::string>{"Map view/Face render mode", FaceRenderModeTextured};
 
+inline auto SectorLightingMode = Preference<int>{"Map view/Sector lighting", 0};
+inline auto AnimateSectors = Preference<bool>{"Map view/Animate sectors", true};
 inline auto ShadeFaces = Preference<bool>{"Map view/Shade faces", true};
 inline auto ShowFog = Preference<bool>{"Map view/Show fog", false};
 inline auto ShowEdges = Preference<bool>{"Map view/Show edges", true};

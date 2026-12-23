@@ -19,14 +19,18 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QPushButton>
 #include <QtTest/QTest>
 
+#include "base/PreferenceManager.h"
 #include "mdl/AssetManager.h"
 #include "mdl/EditorContext.h"
 #include "mdl/EntityDefinition.h"
 #include "mdl/EntityDefinitionManager.h"
 #include "mdl/Map.h"
+#include "prefs/Preferences.h"
+#include "ui/AppControllerFixture.h"
 #include "ui/CatchConfig.h"
 #include "ui/MapDocument.h"
 #include "ui/MapDocumentFixture.h"
@@ -83,6 +87,27 @@ QPushButton* findButton(EntityDefinitionCheckBoxList& list, const QString& text)
 }
 
 } // namespace
+
+TEST_CASE("ViewEditor sector preview")
+{
+  auto app = AppControllerFixture{};
+  auto fixture = MapDocumentFixture{};
+  auto editor = ViewEditor{fixture.create()};
+  auto* mode = editor.findChild<QComboBox*>("sectorLightingMode");
+  auto* animate = editor.findChild<QCheckBox*>("animateSectors");
+  REQUIRE(mode);
+  REQUIRE(animate);
+  CHECK(mode->currentIndex() == 0);
+  CHECK_FALSE(animate->isEnabled());
+  mode->activated(3);
+  CHECK(pref(Preferences::SectorLightingMode) == 3);
+  CHECK(mode->currentIndex() == 3);
+  CHECK(animate->isEnabled());
+  animate->click();
+  CHECK_FALSE(pref(Preferences::AnimateSectors));
+  mode->activated(0);
+  CHECK_FALSE(animate->isEnabled());
+}
 
 TEST_CASE("EntityDefinitionCheckBoxList")
 {

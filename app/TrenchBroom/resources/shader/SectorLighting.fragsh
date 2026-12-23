@@ -1,0 +1,50 @@
+#version 120
+
+// RGBA32F texels store bounds, animated RGB and outward-facing brush planes.
+// The width must match SectorLighting::Width.
+uniform sampler2D SectorData;
+uniform float SectorWords;
+uniform float SectorRows;
+uniform int SectorMode;
+uniform vec3 CameraPosition;
+
+vec4 sectorWord(float index)
+{
+  vec2 pixel = vec2(mod(index, 256.0), floor(index / 256.0));
+  return texture2D(SectorData, (pixel + 0.5) / vec2(256.0, SectorRows));
+}
+
+vec3 sectorLight(vec3 position, float normalX)
+{
+  const float epsilon = 0.03125;
+  vec3 light = vec3(1.0);
+  float i = 0.0;
+  while (i < SectorWords)
+  {
+    vec4 lo = sectorWord(i);
+    if (lo.w <= i) break;
+    if (all(greaterThanEqual(position, lo.xyz - epsilon))
+        && all(lessThanEqual(position, sectorWord(i + 1.0).xyz + epsilon)))
+    {
+      float j = i + 3.0;
+      for (; j < lo.w; j += 1.0)
+      {
+        vec4 plane = sectorWord(j);
+        if (dot(position, plane.xyz) > plane.w + epsilon) break;
+      }
+      if (j == lo.w)
+      {
+        light = sectorWord(i + 2.0).rgb;
+        break;
+      }
+    }
+    i = lo.w;
+  }
+
+  if (SectorMode == 3)
+  {
+    light *= (1.0 - 0.18 * min(1.0, abs(normalX)))
+             / (1.0 + distance(CameraPosition, position) / 768.0);
+  }
+  return light;
+}

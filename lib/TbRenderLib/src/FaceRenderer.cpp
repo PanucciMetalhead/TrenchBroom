@@ -33,6 +33,8 @@
 #include "render/RenderBatch.h"
 #include "render/RenderContext.h"
 
+#include "kd/string_compare.h"
+
 #include "vm/vec.h"
 
 #include <algorithm>
@@ -164,6 +166,7 @@ void FaceRenderer::render(RenderContext& context)
 
     gl.enable(GL_TEXTURE_2D);
     gl.activeTexture(GL_TEXTURE0);
+    context.bindSectorLighting(shader);
     shader.set("Brightness", prefs.get(Preferences::Brightness));
     shader.set("RenderGrid", context.showGrid());
     shader.set("GridSize", static_cast<float>(context.gridSize()));
@@ -202,6 +205,11 @@ void FaceRenderer::render(RenderContext& context)
                                && material->effectiveBlendFunc().enable
                                     == gl::MaterialBlendFunc::Enable::UseFactors;
 
+      if (context.hasSectorLighting())
+      {
+        const auto skip = material && (material->name().starts_with("*") || kdl::ci::str_is_prefix(material->name(),"sky"));
+        shader.set("SkipSector", skip);
+      }
       gl::setAlphaFuncUniforms(shader, material);
       // A material with real per-pixel blending renders with its own true alpha,
       // independent of the whole-batch X-ray/hidden-brush fade.
@@ -258,6 +266,10 @@ void FaceRenderer::renderTransparentItems(
 
   for (const auto* item : m_transparentDrawOrder)
   {
+    if (item->sector && context.hasSectorLighting())
+    {
+      continue;
+    }
     if (const auto it = m_indexArrayMap->find(item->material);
         it != m_indexArrayMap->end())
     {

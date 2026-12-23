@@ -51,7 +51,7 @@ inline const ShaderConfig MiniMapEdgeShader = ShaderConfig{
 inline const ShaderConfig EntityModelShader = ShaderConfig{
   "Entity Model",
   {"EntityModel.vertsh"},
-  {"AlphaFunc.fragsh", "MapBounds.fragsh", "EntityModel.fragsh"},
+  {"AlphaFunc.fragsh", "MapBounds.fragsh", "SectorLighting.fragsh", "EntityModel.fragsh"},
 };
 
 inline const ShaderConfig FaceShader = ShaderConfig{
@@ -61,6 +61,7 @@ inline const ShaderConfig FaceShader = ShaderConfig{
    "GridCommon.fragsh",
    "Grid.fragsh",
    "MapBounds.fragsh",
+   "SectorLighting.fragsh",
    "Face.fragsh"},
 };
 
@@ -71,6 +72,7 @@ inline const ShaderConfig PatchShader = ShaderConfig{
    "GridCommon.fragsh",
    "Grid.fragsh",
    "MapBounds.fragsh",
+   "SectorLighting.fragsh",
    "Face.fragsh"},
 };
 

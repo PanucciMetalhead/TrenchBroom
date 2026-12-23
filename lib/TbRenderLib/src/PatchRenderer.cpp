@@ -446,6 +446,8 @@ void PatchRenderer::renderMesh(
 
   gl.enable(GL_TEXTURE_2D);
   gl.activeTexture(GL_TEXTURE0);
+  context.bindSectorLighting(shader);
+  shader.set("SkipSector", false);
   shader.set("Brightness", prefs.get(Preferences::Brightness));
   shader.set("RenderGrid", context.showGrid());
   shader.set("GridSize", static_cast<float>(context.gridSize()));

@@ -21,6 +21,7 @@
 
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QGridLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -524,6 +525,24 @@ QWidget* ViewEditor::createRendererPanel(QWidget* parent)
     m_renderModeRadioGroup->addButton(radio, int(i));
   }
 
+  m_sectorMode = new QComboBox{};
+  m_sectorMode->setObjectName("sectorLightingMode");
+  m_sectorMode->addItems(
+    {tr("Sector lighting: Off"),
+     tr("1 · Sectors only"),
+     tr("2 · Sectors × face shading"),
+     tr("3 · Classic falloff")});
+  m_sectorMode->setToolTip(tr(
+    "Preview FTEQW Delta light_sector brushes in 3D. Mode 2 uses editor shading in place "
+    "of baked lightmaps."));
+  m_animateSectors = new QCheckBox{tr("Animate sector lights")};
+  m_animateSectors->setObjectName("animateSectors");
+  connect(m_sectorMode, &QComboBox::activated, this, [](const int mode) {
+    setPref(Preferences::SectorLightingMode, mode);
+  });
+  connect(m_animateSectors, &QCheckBox::clicked, this, [](const bool checked) {
+    setPref(Preferences::AnimateSectors, checked);
+  });
   m_shadeFacesCheckBox = new QCheckBox{tr("Shade faces")};
   m_showFogCheckBox = new QCheckBox{tr("Use fog")};
   m_showEdgesCheckBox = new QCheckBox{tr("Show edges")};
@@ -594,6 +613,8 @@ QWidget* ViewEditor::createRendererPanel(QWidget* parent)
     layout->addWidget(button);
   }
 
+  layout->addWidget(m_sectorMode);
+  layout->addWidget(m_animateSectors);
   layout->addWidget(m_shadeFacesCheckBox);
   layout->addWidget(m_showFogCheckBox);
   layout->addWidget(m_showEdgesCheckBox);
@@ -664,6 +685,9 @@ void ViewEditor::refreshRendererPanel()
     m_renderModeRadioGroup,
     QString::fromStdString(pref(Preferences::FaceRenderMode)),
     true);
+  m_sectorMode->setCurrentIndex(pref(Preferences::SectorLightingMode));
+  m_animateSectors->setChecked(pref(Preferences::AnimateSectors));
+  m_animateSectors->setEnabled(m_sectorMode->currentIndex() > 0);
   m_shadeFacesCheckBox->setChecked(pref(Preferences::ShadeFaces));
   m_showFogCheckBox->setChecked(pref(Preferences::ShowFog));
   m_showEdgesCheckBox->setChecked(pref(Preferences::ShowEdges));
@@ -798,6 +822,8 @@ void ViewEditor::restoreDefaultsClicked()
   prefs.resetToDefault(Preferences::ShowPointEntityBounds);
   prefs.resetToDefault(Preferences::ShowPointEntityModels);
   prefs.resetToDefault(Preferences::FaceRenderMode);
+  prefs.resetToDefault(Preferences::SectorLightingMode);
+  prefs.resetToDefault(Preferences::AnimateSectors);
   prefs.resetToDefault(Preferences::ShadeFaces);
   prefs.resetToDefault(Preferences::ShowFog);
   prefs.resetToDefault(Preferences::ShowEdges);

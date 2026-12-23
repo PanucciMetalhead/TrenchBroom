@@ -28,6 +28,7 @@
 #include <vector>
 
 class QCheckBox;
+class QComboBox;
 class QButtonGroup;
 
 namespace tb
@@ -99,6 +100,8 @@ private:
   QCheckBox* m_showPatchesCheckBox = nullptr;
 
   QButtonGroup* m_renderModeRadioGroup = nullptr;
+  QComboBox* m_sectorMode = nullptr;
+  QCheckBox* m_animateSectors = nullptr;
   QCheckBox* m_shadeFacesCheckBox = nullptr;
   QCheckBox* m_showFogCheckBox = nullptr;
   QCheckBox* m_showEdgesCheckBox = nullptr;

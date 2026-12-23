@@ -55,6 +55,7 @@ struct TransparentDrawItem
   size_t indexPos;
   size_t indexCount;
   vm::vec3f sortPosition;
+  bool sector = false;
 };
 
 class FaceRenderer : public IndexedRenderable

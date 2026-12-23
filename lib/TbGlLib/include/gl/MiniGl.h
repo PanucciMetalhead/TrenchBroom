@@ -251,6 +251,9 @@ using GLsizeiptr = std::intptr_t;
 #ifndef GL_RGB
 #define GL_RGB 0x1907
 #endif
+#ifndef GL_RGBA32F
+#define GL_RGBA32F 0x8814
+#endif
 #ifndef GL_RGBA
 #define GL_RGBA 0x1908
 #endif

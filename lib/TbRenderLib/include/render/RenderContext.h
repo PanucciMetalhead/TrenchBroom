@@ -29,6 +29,7 @@ namespace tb
 {
 namespace gl
 {
+class ActiveShader;
 class Camera;
 class FontManager;
 class Gl;
@@ -37,6 +38,8 @@ class ShaderManager;
 
 namespace render
 {
+
+class SectorLighting;
 
 enum class RenderMode
 {
@@ -62,6 +65,11 @@ private:
   Transformation m_transformation;
   gl::FontManager& m_fontManager;
   gl::ShaderManager& m_shaderManager;
+
+  GLuint m_sectorTexture = 0;
+  int m_sectorMode = 0;
+  int m_sectorWords = 0;
+  int m_sectorRows = 0;
 
   int m_textureMinFilter = GL_NEAREST_MIPMAP_NEAREST;
   int m_textureMagFilter = GL_NEAREST;
@@ -100,7 +108,12 @@ public:
     gl::FontManager& fontManager,
     gl::ShaderManager& shaderManager);
 
+  ~RenderContext();
   deleteCopyAndMove(RenderContext);
+
+  void setSectorLighting(int mode, const SectorLighting& lighting);
+  bool hasSectorLighting() const;
+  void bindSectorLighting(gl::ActiveShader& shader) const;
 
   gl::Gl& gl();
 
