@@ -17,6 +17,7 @@
  along with TrenchBroom. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "TestEnvironment.h"
 #include "base/Logger.h"
 #include "fs/DiskFileSystem.h"
 #include "fs/TestEnvironment.h"
@@ -25,13 +26,15 @@
 #include "gl/MaterialCollection.h"
 #include "gl/Texture.h"
 #include "gl/TextureResource.h"
+#include "mdl/AssetSources.h"
 #include "mdl/GameConfig.h"
 #include "mdl/MaterialManager.h"
-#include "mdl/Quake3Shader.h"
 
 #include "kd/ranges/contains.h"
 
-#include <optional>
+#include <chrono>
+#include <filesystem>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -113,10 +116,15 @@ TEST_CASE("MaterialManager")
 
   SECTION("reload")
   {
-    auto env = fs::TestEnvironment{[](auto& e) {
+    const auto imagePath =
+      getFixtureRoot()
+      / "test/mdl/LoadMaterialCollections/shaders/shader_with_missing_image/fallback/"
+        "textures/__TB_empty.png";
+
+    auto env = fs::TestEnvironment{[&](auto& e) {
       e.createDirectory("textures");
-      e.createFile("textures/b.png", "b");
-      e.createFile("textures/c.png", "c");
+      std::filesystem::copy_file(imagePath, e.dir() / "textures/b.png");
+      std::filesystem::copy_file(imagePath, e.dir() / "textures/c.png");
     }};
 
     const auto fs = fs::DiskFileSystem{env.dir()};
@@ -126,9 +134,9 @@ TEST_CASE("MaterialManager")
     collections.emplace_back(makeMaterials({"a"}));
     manager.setMaterialCollections(std::move(collections));
 
-    SECTION("replaces the materials by those loaded from the file system")
+    SECTION("replaces the materials by those loaded from the sources")
     {
-      manager.reload(fs, materialConfig, {}, std::nullopt);
+      manager.reload(std::make_shared<const GameAssetSources>(fs, materialConfig));
 
       CHECK(manager.collections().size() == 1u);
       CHECK(manager.material("a") == nullptr);
@@ -140,10 +148,32 @@ TEST_CASE("MaterialManager")
     {
       const auto otherMaterialConfig =
         MaterialConfig{"does_not_exist", {".png"}, "", {}, "", {}};
-      manager.reload(fs, otherMaterialConfig, {}, std::nullopt);
+      manager.reload(std::make_shared<const GameAssetSources>(fs, otherMaterialConfig));
 
       CHECK(manager.collections().empty());
       CHECK(manager.materials().empty());
+    }
+
+    SECTION("keeps the textures that haven't changed")
+    {
+      manager.reload(std::make_shared<const GameAssetSources>(fs, materialConfig));
+
+      const auto* materialB = manager.material("b");
+      const auto* materialC = manager.material("c");
+      REQUIRE(materialB != nullptr);
+      REQUIRE(materialC != nullptr);
+
+      const auto idB = materialB->textureResource().id();
+      const auto idC = materialC->textureResource().id();
+
+      const auto pathC = env.dir() / "textures/c.png";
+      std::filesystem::last_write_time(
+        pathC, std::filesystem::last_write_time(pathC) + std::chrono::seconds{1});
+
+      manager.reload(std::make_shared<const GameAssetSources>(fs, materialConfig));
+
+      CHECK(manager.material("b")->textureResource().id() == idB);
+      CHECK(manager.material("c")->textureResource().id() != idC);
     }
   }
 

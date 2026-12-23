@@ -22,9 +22,11 @@
 #include "base/Logger.h"
 #include "gl/Material.h"
 #include "gl/MaterialCollection.h"
+#include "mdl/AssetSources.h"
 #include "mdl/LoadMaterialCollections.h"
 
 #include "kd/const_overload.h"
+#include "kd/contracts.h"
 #include "kd/ranges/to.h"
 #include "kd/result.h"
 #include "kd/string_format.h"
@@ -37,28 +39,33 @@
 namespace tb::mdl
 {
 
-MaterialManager::MaterialManager(gl::CreateTextureResource createResource, Logger& logger)
-  : m_createResource{std::move(createResource)}
+MaterialManager::MaterialManager(
+  gl::CreateResource<gl::Texture> createResource, Logger& logger)
+  : m_cache{std::move(createResource)}
   , m_logger{logger}
 {
 }
 
 MaterialManager::~MaterialManager() = default;
 
-void MaterialManager::reload(
-  const fs::FileSystem& fs,
-  const MaterialConfig& materialConfig,
-  const std::vector<Quake3Shader>& shaders,
-  const std::optional<Palette>& palette)
+void MaterialManager::reload(std::shared_ptr<const GameAssetSources> assetSources)
 {
-  clear();
+  contract_pre(assetSources != nullptr);
 
-  loadMaterialCollections(
-    fs, materialConfig, m_createResource, shaders, palette, m_logger)
+  m_cache.removeOutdated(*assetSources);
+
+  const auto createResource = [&](const auto& key, auto textureLoader) {
+    return m_cache.resource(key, assetSources, std::move(textureLoader));
+  };
+
+  // The previous materials keep their textures in use until the new materials use them.
+  loadMaterialCollections(*assetSources, createResource, m_logger)
     | kdl::transform([&](auto materialCollections) {
+        clear();
         setMaterialCollections(std::move(materialCollections));
       })
     | kdl::transform_error([&](auto e) {
+        clear();
         m_logger.error() << "Could not reload material collections: " + e.msg;
       });
 }

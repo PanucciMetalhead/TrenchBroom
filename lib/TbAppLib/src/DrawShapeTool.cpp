@@ -99,7 +99,7 @@ DrawShapeToolExtensionManager& DrawShapeTool::extensionManager()
 
 std::optional<std::string> DrawShapeTool::groupNameForCreatedBrushes() const
 {
-  return pref(Preferences::GroupBrushesCreatedByShapeTool)
+  return pref(Preferences::GroupBrushesCreatedByTools)
            ? std::optional{m_extensionManager.currentExtension().name()}
            : std::nullopt;
 }

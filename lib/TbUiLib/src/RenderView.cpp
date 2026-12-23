@@ -158,6 +158,13 @@ void RenderView::wheelEvent(QWheelEvent* event)
   update();
 }
 
+void RenderView::hideEvent(QHideEvent* event)
+{
+  cancelMouseDown();
+
+  QOpenGLWidget::hideEvent(event);
+}
+
 bool RenderView::event(QEvent* event)
 {
   // Unfortunately, QWidget doesn't define a specialized handler for QNativeGestureEvent,
@@ -168,6 +175,11 @@ bool RenderView::event(QEvent* event)
     m_eventRecorder.recordEvent(*gestureEvent);
     update();
     return true;
+  }
+
+  if (event->type() == QEvent::WindowDeactivate)
+  {
+    cancelMouseDown();
   }
 
   // Let the base class handle all other events normally
@@ -256,6 +268,12 @@ void RenderView::render()
 void RenderView::processInput()
 {
   m_eventRecorder.processEvents(*this);
+}
+
+void RenderView::cancelMouseDown()
+{
+  m_eventRecorder.cancelMouseDown();
+  processInput();
 }
 
 void RenderView::clearBackground(gl::Gl& gl)

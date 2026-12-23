@@ -298,7 +298,6 @@ public: // view filters
   void showDirectlySelectedEntityLinks();
   void hideAllEntityLinks();
 
-  bool event(QEvent* event) override;
   void focusInEvent(QFocusEvent* event) override;
   void focusOutEvent(QFocusEvent* event) override;
 
@@ -373,7 +372,7 @@ protected: // QWidget overrides
   void dropEvent(QDropEvent* event) override;
 
 private:
-  QMenu* makeEntityGroupsMenu(mdl::EntityDefinitionType type);
+  QMenu* makeEntityGroupsMenu(mdl::EntityDefinitionType type, QWidget* parent);
 
   bool canMergeGroups() const;
   bool canMakeSelectionStructural() const;

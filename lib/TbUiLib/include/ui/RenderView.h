@@ -79,6 +79,7 @@ protected: // QWindow overrides
   void mousePressEvent(QMouseEvent* event) override;
   void mouseReleaseEvent(QMouseEvent* event) override;
   void wheelEvent(QWheelEvent* event) override;
+  void hideEvent(QHideEvent* event) override;
   bool event(QEvent* event) override;
 
 protected:
@@ -97,6 +98,7 @@ protected: // QOpenGLWidget overrides
 private:
   void render();
   void processInput();
+  void cancelMouseDown();
   void clearBackground(gl::Gl& gl);
   void renderFocusIndicator(gl::Gl& gl);
 

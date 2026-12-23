@@ -28,10 +28,10 @@
 #include "gl/Resource.h"
 #include "gl/Texture.h"
 #include "gl/TextureResource.h"
+#include "mdl/AssetSources.h"
 #include "mdl/GameConfig.h"
 #include "mdl/LoadImageTexture.h"
 #include "mdl/LoadMipTexture.h"
-#include "mdl/LoadShaders.h"
 #include "mdl/LoadTexture.h"
 #include "mdl/MaterialUtils.h"
 #include "mdl/Palette.h"
@@ -177,26 +177,31 @@ Result<std::filesystem::path> findShaderTexture(
          | kdl::transform_error([&](auto) { return DefaultTexturePath; });
 }
 
+TextureLoader makeShaderTextureLoader(const std::filesystem::path& path)
+{
+  return [path](const auto& assetSources) {
+    return assetSources.fileSystem().openFile(path) | kdl::and_then([](auto file) {
+             auto reader = file->reader().buffer();
+             return loadImageTexture(reader);
+           });
+  };
+}
+
 Result<gl::Material> loadShaderMaterial(
   const Quake3Shader& shader,
   const fs::FileSystem& fs,
   const MaterialConfig& materialConfig,
-  const gl::CreateTextureResource& createResource)
+  const CreateTextureResource& createResource)
 {
-  return findShaderTexture(shader, fs, materialConfig) | kdl::transform([&](auto path_) {
-           return [&, path = std::move(path_)]() {
-             return fs.openFile(path) | kdl::and_then([&](auto file) {
-                      auto reader = file->reader().buffer();
-                      return loadImageTexture(reader);
-                    });
-           };
-         })
-         | kdl::transform([&](auto textureLoader) {
+  return findShaderTexture(shader, fs, materialConfig)
+         | kdl::transform([&](const auto& texturePath) {
              const auto prefixLength = kdl::path_length(materialConfig.root);
              auto shaderName =
                getMaterialNameFromPathSuffix(shader.shaderPath, prefixLength);
 
-             auto textureResource = createResource(std::move(textureLoader));
+             auto textureResource = createResource(
+               TextureKey{texturePath, TextureKind::ShaderImage},
+               makeShaderTextureLoader(texturePath));
              auto material =
                gl::Material{std::move(shaderName), std::move(textureResource)};
              material.setSurfaceParms(shader.surfaceParms);
@@ -257,16 +262,15 @@ Result<gl::Texture> findAndLoadTexture(
     });
 }
 
-gl::ResourceLoader<gl::Texture> makeTextureResourceLoader(
+TextureLoader makeTextureLoader(
   const std::filesystem::path& path,
   const std::string& name,
   const std::vector<std::filesystem::path>& extensions,
-  const fs::FileSystem& fs,
-  const std::optional<Palette>& palette,
   Logger& logger)
 {
-  return [&, path, name, palette]() -> Result<gl::Texture> {
-    return findAndLoadTexture(path, name, extensions, fs, palette)
+  return [&, path, name](const auto& assetSources) -> Result<gl::Texture> {
+    const auto& fs = assetSources.fileSystem();
+    return findAndLoadTexture(path, name, extensions, fs, assetSources.palette())
            | kdl::or_else([&](auto e) -> Result<gl::Texture> {
                logger.error() << fmt::format(
                  "Could not load texture '{}': {}", path, e.msg);
@@ -277,10 +281,8 @@ gl::ResourceLoader<gl::Texture> makeTextureResourceLoader(
 
 Result<gl::Material> loadTextureMaterial(
   const std::filesystem::path& texturePath,
-  const fs::FileSystem& fs,
   const MaterialConfig& materialConfig,
-  const gl::CreateTextureResource& createResource,
-  const std::optional<Palette>& palette,
+  const CreateTextureResource& createResource,
   Logger& logger)
 {
   const auto prefixLength = kdl::path_length(materialConfig.root);
@@ -289,9 +291,10 @@ Result<gl::Material> loadTextureMaterial(
                              : fs::matchAnyPath;
   auto name = getMaterialNameFromPathSuffix(texturePath, prefixLength);
 
-  auto textureLoader = makeTextureResourceLoader(
-    texturePath, name, materialConfig.extensions, fs, palette, logger);
-  auto textureResource = createResource(std::move(textureLoader));
+  auto textureLoader =
+    makeTextureLoader(texturePath, name, materialConfig.extensions, logger);
+  auto textureResource = createResource(
+    TextureKey{texturePath, TextureKind::MaterialTexture}, std::move(textureLoader));
 
   // For the classic id-tech miptex formats, the `{`-prefixed fence-texture naming
   // convention is known from the name alone, so the alpha-test decision can be set here
@@ -374,19 +377,18 @@ std::vector<gl::MaterialCollection> groupMaterialsIntoCollections(
 
 
 Result<gl::Material> loadMaterial(
-  const fs::FileSystem& fs,
-  const MaterialConfig& materialConfig,
+  const AssetSources& assetSources,
   const std::filesystem::path& materialPath,
-  const gl::CreateTextureResource& createResource,
-  const std::vector<Quake3Shader>& shaders,
-  const std::optional<Palette>& palette,
+  const CreateTextureResource& createResource,
   Logger& logger)
 {
-  const auto* shader = findShader(shaders, materialPath);
+  const auto& fs = assetSources.fileSystem();
+  const auto& materialConfig = assetSources.materialConfig();
+  const auto* shader = assetSources.findShader(materialPath);
 
-  return (shader ? loadShaderMaterial(*shader, fs, materialConfig, createResource)
-                 : loadTextureMaterial(
-                     materialPath, fs, materialConfig, createResource, palette, logger))
+  return (shader
+            ? loadShaderMaterial(*shader, fs, materialConfig, createResource)
+            : loadTextureMaterial(materialPath, materialConfig, createResource, logger))
          | kdl::transform([&](auto material) {
              fs.makeAbsolute(materialPath)
                | kdl::transform([&](auto absPath) { material.setAbsolutePath(absPath); })
@@ -399,30 +401,27 @@ Result<gl::Material> loadMaterial(
 }
 
 Result<std::vector<gl::MaterialCollection>> loadMaterialCollections(
-  const fs::FileSystem& fs,
-  const MaterialConfig& materialConfig,
-  const gl::CreateTextureResource& createResource,
-  const std::vector<Quake3Shader>& shaders,
-  const std::optional<Palette>& palette,
+  const GameAssetSources& assetSources,
+  const CreateTextureResource& createResource,
   Logger& logger)
 {
-  const auto materialShaders =
-    shaders | std::views::filter([&](const auto& shader) {
+  const auto& fs = assetSources.fileSystem();
+  const auto& materialConfig = assetSources.materialConfig();
+
+  auto materialShaders =
+    assetSources.shaders() | std::views::filter([&](const auto& shader) {
       return kdl::path_has_prefix(shader.shaderPath, materialConfig.root);
     })
     | kdl::ranges::to<std::vector>();
 
-  return findAllMaterialPaths(fs, materialConfig, materialShaders)
+  const auto materialAssetSources = GameAssetSources{
+    fs, materialConfig, assetSources.palette(), std::move(materialShaders)};
+
+  return findAllMaterialPaths(fs, materialConfig, materialAssetSources.shaders())
          | kdl::and_then([&](const auto& materialPaths) {
              return materialPaths | std::views::transform([&](const auto& materialPath) {
                       return loadMaterial(
-                        fs,
-                        materialConfig,
-                        materialPath,
-                        createResource,
-                        materialShaders,
-                        palette,
-                        logger);
+                        materialAssetSources, materialPath, createResource, logger);
                     })
                     | kdl::fold;
            })
